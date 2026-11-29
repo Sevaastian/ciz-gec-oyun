@@ -1,133 +1,565 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="screen-orientation" content="landscape">
-    <title>Çiz Geç Türkiye - RGB Neon Sürüm</title>
-    <link rel="stylesheet" href="css/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Çiz Geç Türkiye</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b1020;color:#fff;overscroll-behavior:none;position:fixed;inset:0}
+#game{position:fixed;inset:0;width:100%;height:100%;height:100dvh}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+button{cursor:pointer;border:0;color:inherit;font-weight:800;touch-action:manipulation}
+.hidden{display:none!important}
+
+/* HUD */
+#hud{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;gap:8px;pointer-events:none;z-index:5}
+.hud-l,.hud-r{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip{background:rgba(11,16,32,.72);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:5px 9px;font-size:13px;font-weight:700;white-space:nowrap}
+.chip b{color:#34d399}
+.ink{width:110px;height:12px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);border-radius:8px;overflow:hidden}
+#ink-fill{height:100%;width:100%;background:linear-gradient(90deg,#f59e0b,#fde047)}
+.ink-wrap{display:flex;flex-direction:column;gap:2px;font-size:10px;font-weight:700;color:#fde68a}
+.hbtn{pointer-events:auto;background:rgba(11,16,32,.8);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 10px;font-size:13px}
+
+#popup{position:absolute;top:22%;left:50%;transform:translateX(-50%);background:rgba(251,191,36,.95);color:#111;padding:8px 18px;border-radius:999px;font-weight:900;font-size:16px;z-index:8;pointer-events:none;white-space:nowrap;animation:pop .25s ease-out}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+#hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(11,16,32,.8);border:2px solid #fbbf24;color:#fde68a;padding:8px 18px;border-radius:999px;font-weight:800;font-size:14px;z-index:6;pointer-events:none;text-align:center}
+
+/* Modal */
+.modal{position:absolute;inset:0;background:rgba(5,8,20,.82);display:flex;align-items:center;justify-content:center;z-index:10;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.card{background:#151c33;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px 18px;width:min(460px,100%);max-height:100%;overflow-y:auto;text-align:center;-webkit-overflow-scrolling:touch}
+.card h1{font-size:24px;color:#fbbf24;letter-spacing:.5px;margin-bottom:4px}
+.card p{font-size:13px;color:#cbd5e1;margin:3px 0}
+.big{width:100%;padding:12px;border-radius:12px;font-size:17px;margin-top:8px;background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff;box-shadow:0 4px 0 #14532d}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #14532d}
+.alt{width:100%;padding:10px;border-radius:12px;font-size:14px;margin-top:8px;background:#f59e0b;color:#111}
+select{width:100%;margin-top:8px;padding:10px;border-radius:10px;background:#0b1020;color:#fff;border:1px solid rgba(255,255,255,.25);font-size:14px}
+.daily{margin-top:8px;padding:8px;border-radius:12px;background:rgba(251,191,36,.15);border:1px dashed #fbbf24}
+.daily button{margin-top:6px;padding:8px 12px;border-radius:10px;background:#fbbf24;color:#111;font-size:13px}
+.g green{color:#34d399}
+.green{color:#34d399}
+
+/* Garage */
+.garage{width:min(760px,100%);height:100%;display:flex;flex-direction:column;text-align:left;padding:10px 12px}
+.g-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.g-head h2{font-size:16px;color:#fbbf24}
+.g-money{font-size:14px;font-weight:800;color:#34d399}
+.x{background:#ef4444;border-radius:10px;width:36px;height:36px;font-size:16px}
+.tabs{display:flex;gap:6px;margin:8px 0;overflow-x:auto;flex-shrink:0}
+.tab{flex:0 0 auto;background:#222b4a;padding:8px 12px;border-radius:10px;font-size:13px;white-space:nowrap}
+.tab.active{background:#fbbf24;color:#111}
+.tab-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.item{background:#1c2542;border:2px solid transparent;border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.item.sel{border-color:#fbbf24}
+.it-t{font-weight:800;font-size:14px}
+.it-d{font-size:12px;color:#94a3b8}
+.it-s{font-size:12px;color:#7dd3fc}
+.prev{height:34px;display:flex;align-items:center;justify-content:center}
+.ab{width:100%;padding:8px;border-radius:9px;font-size:12px;background:#22c55e;color:#06220f}
+.ab.sel{background:#3b82f6;color:#fff}
+.ab.eq{background:#475569;color:#fff}
+.ab:disabled{opacity:.4}
+.gacha{text-align:center;padding:12px}
+.gacha .box{font-size:64px;margin:6px}
+#gacha-res{min-height:40px;margin:8px 0;font-weight:700;color:#fde68a}
+
+/* Dikey ekran uyarısı */
+#rotate{position:fixed;inset:0;background:#0b1020;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
+#rotate .ic{font-size:64px;animation:rot 1.8s infinite ease-in-out}
+@keyframes rot{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+#rotate h2{color:#fbbf24}
+#rotate p{color:#cbd5e1;font-size:14px}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:flex}}
+@media (max-height:420px){
+  .card{padding:10px 14px}.card h1{font-size:19px}.big{padding:9px;font-size:15px;margin-top:6px}
+  .chip{font-size:12px;padding:4px 7px}.ink{width:90px}
+}
+</style>
 </head>
 <body>
-    <!-- Mobil Dikey Ekran Uyarısı -->
-    <div id="rotate-warning">
-        <div class="rotate-icon">📱🔄</div>
-        <h2>TELEFONU YAN ÇEVİR KANKA!</h2>
-        <p>Yolu ve uçurumları rahat görebilmek için oyunu yatay ekranda oynamalısın.</p>
+<div id="rotate"><div class="ic">📱</div><h2>Telefonu yan çevir kanka!</h2><p>Yolu ve uçurumları görmek için oyun yatay ekranda oynanır.</p></div>
+
+<div id="game">
+  <canvas id="c"></canvas>
+
+  <div id="hud">
+    <div class="hud-l">
+      <div class="chip">💰 <b id="money">0 ₺</b></div>
+      <div class="chip">📏 <span id="dist">0 m</span></div>
+      <div class="chip" id="mapname">İstanbul Boğazı</div>
     </div>
-
-    <div id="game-container">
-        <canvas id="gameCanvas"></canvas>
-
-        <!-- Üst Bilgi Paneli (HUD) -->
-        <div id="hud">
-            <div class="hud-left">
-                <div class="stat-box money-box">
-                    <span class="label">Bakiye:</span>
-                    <span id="money-display">0 ₺</span>
-                </div>
-                <div class="stat-box">
-                    <span class="label">Mesafe:</span>
-                    <span id="distance-display">0 m</span>
-                </div>
-                <div class="stat-box map-badge">
-                    <span id="map-name">İstanbul Boğazı</span>
-                </div>
-            </div>
-
-            <div class="hud-right">
-                <div class="ink-container">
-                    <div class="ink-label">Mürekkep (Çizgi)</div>
-                    <div class="ink-bar-bg">
-                        <div id="ink-bar-fill"></div>
-                    </div>
-                </div>
-                <button id="btn-sound" class="nav-btn" style="background:#374151; color:#fff;">🔊 Müzik</button>
-                <button id="btn-garage" class="nav-btn">🚗 Garaj</button>
-            </div>
-        </div>
-
-        <!-- Havada Takla / Anlık Bildirim Alanı -->
-        <div id="floating-popup" class="floating-popup hidden">SÜPER TAKLA! +500 ₺</div>
-
-        <!-- Başlangıç / Oyun Bitti Ekranı -->
-        <div id="overlay-screen" class="modal">
-            <div class="modal-content start-card">
-                <h1 id="overlay-title">ÇİZ GEÇ TÜRKİYE</h1>
-                <p id="overlay-desc">Önüne çıkan uçurumlara çizgi çek, havada takla at, ₺ topla!</p>
-                <div id="run-summary" class="hidden">
-                    <p>Kat Edilen Mesafe: <strong id="summary-dist">0 m</strong></p>
-                    <p>Kazanılan Para: <strong id="summary-earned" class="text-green">+0 ₺</strong></p>
-                </div>
-                
-                <button id="btn-summary-garage" class="nav-btn hidden" style="width:100%; margin-bottom:10px; background:#f59e0b; color:#111827; padding:10px; border-radius:10px; font-weight:800; cursor:pointer;">🚗 GARAJA GİT & GELİŞTİR</button>
-
-                <!-- Günlük Ödül Bildirim Banner -->
-                <div id="daily-reward-box" class="daily-box hidden">
-                    <p>🎁 Günlük Ödülün Hazır!</p>
-                    <button id="btn-claim-daily" class="secondary-btn">ÖDÜLÜ AL (+1.000 ₺)</button>
-                </div>
-
-                <div class="map-selector">
-                    <label>Bölge Seç:</label>
-                    <select id="select-map">
-                        <option value="0">1. İstanbul Boğazı (Normal)</option>
-                        <option value="1">2. Kapadokya Vadisi (Engebeli - 1.5x ₺)</option>
-                        <option value="2">3. Karadeniz Yaylaları (Kaygan - 2.2x ₺)</option>
-                        <option value="3">4. Gece Otoyolu (Hızlı - 3.0x ₺)</option>
-                    </select>
-                </div>
-                <button id="btn-start" class="primary-btn">GAZA BAS!</button>
-            </div>
-        </div>
-
-        <!-- Garaj ve Geliştirme Mağazası -->
-        <div id="garage-modal" class="modal hidden">
-            <div class="modal-content garage-card">
-                <div class="garage-header">
-                    <h2>GARAJ & EFSANE PAZAR</h2>
-                    <div class="garage-money">Bakiye: <span id="garage-money-display">0 ₺</span></div>
-                    <button id="btn-close-garage" class="close-btn">✕</button>
-                </div>
-
-                <div class="tabs">
-                    <button class="tab-btn active" data-tab="cars">🚗 Arabalar</button>
-                    <button class="tab-btn" data-tab="upgrades">🔧 Geliştirmeler</button>
-                    <button class="tab-btn" data-tab="neons">💡 RGB Neon</button>
-                    <button class="tab-btn" data-tab="gacha">🎁 Sürpriz Kutu</button>
-                    <button class="tab-btn" data-tab="quests">📜 Görevler</button>
-                </div>
-
-                <div id="tab-cars" class="tab-content active">
-                    <div id="cars-grid" class="items-grid"></div>
-                </div>
-
-                <div id="tab-upgrades" class="tab-content">
-                    <div id="upgrades-grid" class="items-grid"></div>
-                </div>
-
-                <div id="tab-neons" class="tab-content">
-                    <div id="neons-grid" class="items-grid"></div>
-                </div>
-
-                <div id="tab-gacha" class="tab-content">
-                    <div class="gacha-container">
-                        <h3>Sürpriz Sandık (Şans Kutusu)</h3>
-                        <p>Kutuyu açarak anlık ₺ ödülleri veya süper bonuslar kazan!</p>
-                        <div class="gacha-box-art">📦</div>
-                        <div id="gacha-result" class="gacha-result">Kutuyu açmak için 1.500 ₺ öde!</div>
-                        <button id="btn-open-gacha" class="primary-btn" style="margin-top: 15px;">SANDIĞI AÇ (1.500 ₺)</button>
-                    </div>
-                </div>
-
-                <div id="tab-quests" class="tab-content">
-                    <div id="quests-grid" class="items-grid"></div>
-                </div>
-            </div>
-        </div>
+    <div class="hud-r">
+      <div class="ink-wrap">MÜREKKEP<div class="ink"><div id="ink-fill"></div></div></div>
+      <button class="hbtn" id="b-sound">🔊</button>
+      <button class="hbtn" id="b-garage">🚗 Garaj</button>
     </div>
+  </div>
 
-    <script src="js/data.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/game.js"></script>
+  <div id="popup" class="hidden"></div>
+  <div id="hint" class="hidden">✍️ Boşluğa parmağınla çizgi çiz!</div>
+
+  <div id="start" class="modal">
+    <div class="card">
+      <h1 id="s-title">ÇİZ GEÇ TÜRKİYE</h1>
+      <p id="s-desc">Uçurumlara köprü çiz, takla at, ₺ topla!</p>
+      <div id="summary" class="hidden">
+        <p>Mesafe: <b id="s-dist">0 m</b> &nbsp;•&nbsp; Kazanç: <b id="s-earn" class="green">+0 ₺</b></p>
+        <button class="alt" id="b-sum-garage">🚗 GARAJA GİT & GELİŞTİR</button>
+      </div>
+      <div id="daily" class="daily hidden">
+        <p>🎁 Günlük ödülün hazır!</p>
+        <button id="b-daily">ÖDÜLÜ AL (+1.000 ₺)</button>
+      </div>
+      <select id="map">
+        <option value="0">1. İstanbul Boğazı (Normal)</option>
+        <option value="1">2. Kapadokya Vadisi (1.5x ₺)</option>
+        <option value="2">3. Karadeniz Yaylaları (Kaygan 2.2x ₺)</option>
+        <option value="3">4. Gece Otoyolu (Hızlı 3.0x ₺)</option>
+      </select>
+      <button class="big" id="b-start">GAZA BAS!</button>
+    </div>
+  </div>
+
+  <div id="garage" class="modal hidden">
+    <div class="card garage">
+      <div class="g-head">
+        <h2>GARAJ & PAZAR</h2>
+        <div class="g-money">💰 <span id="g-money">0 ₺</span></div>
+        <button class="x" id="b-close">✕</button>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-t="cars">🚗 Arabalar</button>
+        <button class="tab" data-t="up">🔧 Geliştirme</button>
+        <button class="tab" data-t="neon">💡 Neon</button>
+        <button class="tab" data-t="gacha">🎁 Kutu</button>
+        <button class="tab" data-t="quest">📜 Görev</button>
+      </div>
+      <div class="tab-body" id="tab-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= VERİ ================= */
+const MAPS=[
+ {name:"İstanbul Boğazı",skyTop:"#1e3a8a",skyBottom:"#60a5fa",ground:"#374151",grass:"#10b981",money:1,gapMin:70,gapMax:140,speed:1,fric:.98},
+ {name:"Kapadokya Vadisi",skyTop:"#9a3412",skyBottom:"#fdba74",ground:"#78350f",grass:"#d97706",money:1.5,gapMin:85,gapMax:170,speed:1.1,fric:.97},
+ {name:"Karadeniz Yaylaları",skyTop:"#064e3b",skyBottom:"#6ee7b7",ground:"#1f2937",grass:"#059669",money:2.2,gapMin:100,gapMax:195,speed:1.15,fric:.995},
+ {name:"Gece Otoyolu",skyTop:"#090d16",skyBottom:"#1e1b4b",ground:"#0f172a",grass:"#ec4899",money:3,gapMin:115,gapMax:225,speed:1.35,fric:.98}
+];
+const CARS=[
+ {id:"sahin",name:"Tofaş Şahin",price:0,speed:2.6,climb:.45,money:1,ink:0,color:"#f8fafc",body:"sedan",desc:"Efsane başlangıç aracı."},
+ {id:"kartal",name:"Tofaş Kartal",price:1200,speed:2.75,climb:.5,money:1.25,ink:20,color:"#b91c1c",body:"wagon",desc:"Geniş bagaj, ekstra ₺."},
+ {id:"dolmus",name:"Sarı Dolmuş",price:5000,speed:3,climb:.6,money:1.5,ink:40,color:"#eab308",body:"van",desc:"Yolcu paraları cebinde."},
+ {id:"transit",name:"Eski Kasa Kamyonet",price:12000,speed:3.25,climb:.7,money:1.8,ink:70,color:"#3b82f6",body:"van",desc:"Güçlü kasa, yüksek tırmanma."},
+ {id:"civic",name:"Modifiyeli Civic",price:28000,speed:3.6,climb:.75,money:2.2,ink:100,color:"#ef4444",body:"sport",desc:"Takla bonusu için ideal."},
+ {id:"togg",name:"Togg T10X",price:85000,speed:4.3,climb:.95,money:3.2,ink:180,color:"#06b6d4",body:"suv",desc:"Yüksek tork, 3.2x ₺."},
+ {id:"hyper",name:"Hiper Spor GT",price:250000,speed:5.2,climb:1.15,money:4.5,ink:300,color:"#f59e0b",body:"sport",desc:"Son nokta makine."}
+];
+const NEONS=[
+ {id:"none",name:"Neonsuz",price:0,color:null},
+ {id:"blue",name:"Elektrik Mavisi",price:1500,color:"#38bdf8"},
+ {id:"purple",name:"Siber Mor",price:3000,color:"#c084fc"},
+ {id:"red",name:"Kan Kırmızı",price:5000,color:"#f87171"},
+ {id:"green",name:"Kripton Yeşil",price:7500,color:"#4ade80"},
+ {id:"gold",name:"Altın Sarısı",price:12000,color:"#facc15"},
+ {id:"rgb",name:"RGB Gaming Akış",price:25000,color:"rgb"}
+];
+const UPGRADES=[
+ {id:"engine",name:"Turbo Motor",desc:"Hız ve tırmanma gücü.",base:250,mult:1.6,max:15},
+ {id:"inkMax",name:"Mürekkep Tankı",desc:"Daha uzun köprüler çiz.",base:200,mult:1.55,max:15},
+ {id:"inkRegen",name:"Hızlı Dolum",desc:"Mürekkep daha hızlı dolar.",base:300,mult:1.65,max:12},
+ {id:"income",name:"Enflasyon Koruması",desc:"Tüm ₺ kazancını katlar.",base:400,mult:1.75,max:20},
+ {id:"magnet",name:"₺ Mıknatısı",desc:"Banknotları uzaktan çeker.",base:350,mult:1.7,max:10},
+ {id:"grip",name:"Çelik Süspansiyon",desc:"Çizgide tutuş artar.",base:250,mult:1.6,max:10}
+];
+const newQuests=()=>[
+ {id:"q1",title:"İlk Sürüş",desc:"Toplam 200 metre yol kat et.",target:200,reward:500,progress:0,completed:false},
+ {id:"q2",title:"Köprü Ustası",desc:"10 boşluk/uçurum geç.",target:10,reward:1200,progress:0,completed:false},
+ {id:"q3",title:"Hava Akrobasisi",desc:"3 kez havada takla at.",target:3,reward:2500,progress:0,completed:false}
+];
+
+/* ================= SES ================= */
+const SFX={
+ ctx:null,muted:false,timer:null,step:0,
+ init(){try{if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;this.ctx=new A();}
+   if(this.ctx.state==='suspended')this.ctx.resume();return true}catch(e){return false}},
+ tone(type,f1,f2,vol,dur){
+   if(this.muted||!this.init())return;
+   const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+   o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);
+   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+   o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur);
+ },
+ coin(){this.tone('sine',880,1320,.12,.12)},
+ buy(){this.tone('triangle',523,784,.15,.3)},
+ crash(){this.tone('sawtooth',150,40,.2,.4)},
+ startBGM(){
+   if(this.muted||this.timer||!this.init())return;
+   const bass=[110,110,146.83,146.83,130.81,130.81,164.81,146.83],mel=[440,0,523.25,587.33,659.25,0,587.33,523.25];
+   this.timer=setInterval(()=>{const i=this.step++%8;this.tone('triangle',bass[i],0,.05,.22);if(mel[i])this.tone('sine',mel[i],0,.03,.25)},240);
+ },
+ stopBGM(){clearInterval(this.timer);this.timer=null},
+ toggle(){this.muted=!this.muted;if(this.muted)this.stopBGM();else if(playing)this.startBGM();return this.muted}
+};
+
+/* ================= KAYIT ================= */
+const KEY='cizGecTR_save';
+function defaults(){return{money:0,ownedCars:['sahin'],selectedCar:'sahin',ownedNeons:['none'],selectedNeon:'none',
+  upgrades:{engine:0,inkMax:0,inkRegen:0,income:0,magnet:0,grip:0},quests:newQuests(),lastDaily:0}}
+let save=defaults();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){
+  const d=defaults();save={...d,...s,upgrades:{...d.upgrades,...(s.upgrades||{})}};
+  if(!Array.isArray(save.quests))save.quests=newQuests();
+  if(save.lastDaily===undefined&&s.lastDailyClaim)save.lastDaily=s.lastDailyClaim;}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.floor(n).toLocaleString('tr-TR');
+
+/* ================= CANVAS ================= */
+const cv=$('c'),ctx=cv.getContext('2d');
+const H=400;               // sanal yükseklik: tüm telefonlarda aynı oyun hissi
+let W=800,S=1,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2.5);
+  const w=window.innerWidth,h=window.innerHeight;
+  cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
+  S=h/H;W=w/S;
+}
+window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',()=>setTimeout(resize,200));
+resize();
+
+/* ================= OYUN DURUMU ================= */
+let playing=false,map=MAPS[0],camX=0,runDist=0,runEarned=0,ink=100,maxInk=100,stuck=0,hintT=0;
+let car,platforms,coins,lines,stroke=null,drawing=false;
+const CAR_H=14,WHEEL=11;
+
+function stats(){
+  const b=CARS.find(c=>c.id===save.selectedCar)||CARS[0],u=save.upgrades;
+  return{...b,
+    speed:(b.speed+u.engine*.2)*map.speed,
+    climb:b.climb+u.grip*.06+u.engine*.03,
+    maxInk:280+b.ink+u.inkMax*65,
+    regen:.45+u.inkRegen*.14,
+    mm:b.money*map.money*(1+u.income*.25),
+    magnet:45+u.magnet*35};
+}
+function addMoney(n){save.money+=n;runEarned+=n}
+function popup(t){const p=$('popup');p.textContent=t;p.classList.remove('hidden');p.style.animation='none';void p.offsetWidth;p.style.animation='';clearTimeout(popup.t);popup.t=setTimeout(()=>p.classList.add('hidden'),1300)}
+function quest(id,n){const q=save.quests.find(x=>x.id===id);if(!q||q.completed)return;q.progress+=n;
+  if(q.progress>=q.target){q.progress=q.target;q.completed=true;addMoney(q.reward);popup(`🏆 GÖREV: +${fmt(q.reward)} ₺`);SFX.buy()}}
+
+function startRun(){
+  SFX.init();
+  map=MAPS[+$('map').value];$('mapname').textContent=map.name;
+  const st=stats();maxInk=st.maxInk;ink=maxInk;
+  car={x:150,y:H*.5,vx:0,vy:0,angle:0,ground:false,rot:0};
+  camX=0;runDist=0;runEarned=0;stuck=0;lines=[];coins=[];stroke=null;drawing=false;
+  platforms=[{x:-200,y:H*.65,w:850,passed:true}];
+  genWorld();playing=true;SFX.startBGM();
+  $('start').classList.add('hidden');
+  const first=!save.seenHint;hintT=first?300:0;
+  $('hint').classList.toggle('hidden',!first);
+  if(first){save.seenHint=true;persist()}
+}
+
+function genWorld(){
+  let last=platforms[platforms.length-1];
+  const mm=stats().mm;
+  while(last.x+last.w<camX+W*2){
+    const gap=map.gapMin+Math.random()*(map.gapMax-map.gapMin);
+    const w=170+Math.random()*220;
+    let y=last.y+(Math.random()-.48)*80;
+    y=Math.max(H*.38,Math.min(H*.82,y));
+    const p={x:last.x+last.w+gap,y,w,passed:false};platforms.push(p);
+    const n=2+Math.floor(Math.random()*3);
+    for(let i=0;i<n;i++)coins.push({x:last.x+last.w+gap*(i+1)/(n+1),y:Math.min(last.y,y)-40-Math.sin(i)*22,v:Math.round(15*mm),got:false});
+    last=p;
+  }
+  platforms=platforms.filter(p=>p.x+p.w>camX-400);
+  lines=lines.filter(l=>Math.max(l.x1,l.x2)>camX-400);
+  coins=coins.filter(c=>!c.got&&c.x>camX-300);
+}
+
+/* ================= GİRDİ ================= */
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/S+camX,y:(e.clientY-r.top)/S}}
+cv.addEventListener('pointerdown',e=>{
+  SFX.init();
+  if(!playing||ink<5)return;
+  e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  drawing=true;stroke=pos(e);
+  $('hint').classList.add('hidden');
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drawing||!playing||!stroke)return;
+  e.preventDefault();
+  // coalesced events: akıcı çizgi
+  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of (evs.length?evs:[e])){
+    const p=pos(ev),d=Math.hypot(p.x-stroke.x,p.y-stroke.y);
+    if(d>6){
+      const cost=d*.25;if(ink<cost)break;
+      lines.push({x1:stroke.x,y1:stroke.y,x2:p.x,y2:p.y});ink-=cost;stroke=p;
+    }
+  }
+});
+const endDraw=()=>{drawing=false;stroke=null};
+cv.addEventListener('pointerup',endDraw);
+cv.addEventListener('pointercancel',endDraw);
+cv.addEventListener('lostpointercapture',endDraw);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(e.target===cv)e.preventDefault()},{passive:false});
+
+/* ================= FİZİK (sabit 60Hz adım) ================= */
+function step(){
+  const st=stats();
+  if(!drawing&&ink<maxInk)ink=Math.min(maxInk,ink+st.regen);
+
+  car.vy+=.3;
+  if(car.vx<st.speed)car.vx+=.12;else car.vx*=map.fric;
+  car.x+=car.vx;car.y+=car.vy;
+
+  const was=car.ground;car.ground=false;
+  const bottom=()=>car.y+CAR_H+WHEEL;
+
+  for(const p of platforms){
+    if(car.x+22>p.x&&car.x-22<p.x+p.w){
+      const b=bottom();
+      if(b>=p.y&&b<=p.y+Math.max(20,car.vy+8)&&car.vy>=0){
+        car.y=p.y-CAR_H-WHEEL;car.vy=0;car.ground=true;car.angle*=.8;
+      }
+    }
+    // yan duvar: platformun soluna çarpma
+    if(!p.passed&&bottom()>p.y+16&&car.x+22>p.x&&car.x<p.x+14){car.x=p.x-22;car.vx=Math.min(car.vx,0)}
+    if(!p.passed&&car.x>p.x+20){p.passed=true;addMoney(Math.round(25*st.mm));quest('q2',1)}
+  }
+
+  let surf=null,slope=0;
+  for(const l of lines){
+    const mn=Math.min(l.x1,l.x2)-6,mx=Math.max(l.x1,l.x2)+6;
+    if(car.x<mn||car.x>mx)continue;
+    const dx=l.x2-l.x1;if(Math.abs(dx)<1)continue;
+    const t=Math.max(0,Math.min(1,(car.x-l.x1)/dx)),ly=l.y1+t*(l.y2-l.y1),b=bottom();
+    if(b>=ly-6&&b<=ly+Math.max(22,car.vy+10)&&car.vy>=-2&&(surf===null||ly<surf)){
+      surf=ly;slope=Math.atan2(l.y2-l.y1,dx);
+      if(slope>Math.PI/2)slope-=Math.PI;if(slope<-Math.PI/2)slope+=Math.PI;
+    }
+  }
+  if(surf!==null){
+    car.y=surf-CAR_H-WHEEL;car.vy=0;car.ground=true;
+    car.angle+=(slope-car.angle)*.25;
+    if(slope<-.15)car.vx=Math.max(1.2,car.vx-Math.abs(slope)*(.9-st.climb*.6));
+    else if(slope>.15)car.vx+=Math.sin(slope)*.2;
+  }else if(!car.ground){car.angle+=.03;car.rot+=.03}
+
+  if(!was&&car.ground){
+    if(Math.abs(car.rot)>Math.PI*1.8){const r=Math.round(400*st.mm);addMoney(r);popup(`🤸 SÜPER TAKLA! +${fmt(r)} ₺`);SFX.coin();quest('q3',1)}
+    car.rot=0;
+  }
+  if(car.ground)car.rot=0;
+
+  for(const c of coins){
+    if(c.got)continue;
+    const d=Math.hypot(car.x-c.x,car.y-c.y);
+    if(d<st.magnet){c.x+=(car.x-c.x)*.18;c.y+=(car.y-c.y)*.18}
+    if(d<34){c.got=true;addMoney(c.v);SFX.coin()}
+  }
+
+  camX=car.x-W*.25;
+  const nd=Math.floor((car.x-150)/16);
+  if(nd>runDist){const df=nd-runDist;runDist=nd;addMoney(Math.ceil(df*.5*st.mm));quest('q1',df)}
+
+  // takılma kontrolü (duvara dayandıysa)
+  if(car.vx<.4&&car.ground)stuck++;else stuck=Math.max(0,stuck-2);
+  if(stuck>150)return gameOver("ARABA TAKILDI!");
+
+  genWorld();
+  if(car.y>H+60)gameOver("ARABA UÇURUMA DÜŞTÜ!");
+}
+
+function gameOver(msg){
+  if(!playing)return;
+  playing=false;drawing=false;SFX.stopBGM();SFX.crash();persist();
+  $('s-title').textContent=msg;
+  $('s-desc').textContent="Garajdan motoru güçlendir veya yeni araç al!";
+  $('summary').classList.remove('hidden');
+  $('s-dist').textContent=runDist+' m';$('s-earn').textContent='+'+fmt(runEarned)+' ₺';
+  $('b-start').textContent='TEKRAR DENE';
+  $('hint').classList.add('hidden');
+  checkDaily();hud();
+  $('start').classList.remove('hidden');
+}
+
+/* ================= ÇİZİM ================= */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(){
+  ctx.setTransform(DPR*S,0,0,DPR*S,0,0);
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,map.skyTop);g.addColorStop(1,map.skyBottom);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle="rgba(0,0,0,.18)";
+  const span=W+400;
+  for(let i=0;i<8;i++){
+    let hx=(i*260-camX*.2)%span;if(hx<0)hx+=span;hx-=200;
+    ctx.beginPath();ctx.moveTo(hx-160,H);ctx.lineTo(hx+60,H*.45);ctx.lineTo(hx+280,H);ctx.fill();
+  }
+
+  ctx.save();ctx.translate(-camX,0);
+  if(platforms){
+    for(const p of platforms){
+      if(p.x+p.w<camX||p.x>camX+W)continue;
+      ctx.fillStyle=map.ground;ctx.fillRect(p.x,p.y,p.w,H-p.y+100);
+      ctx.fillStyle=map.grass;ctx.fillRect(p.x,p.y,p.w,9);
+    }
+    ctx.strokeStyle="#fbbf24";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();
+    for(const l of lines){ctx.moveTo(l.x1,l.y1);ctx.lineTo(l.x2,l.y2)}
+    ctx.stroke();
+    for(const c of coins){
+      if(c.got)continue;
+      ctx.fillStyle="#10b981";ctx.strokeStyle="#ecfdf5";ctx.lineWidth=1.5;
+      rr(c.x-14,c.y-9,28,18,4);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#fff";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText("₺",c.x,c.y+4);
+    }
+    drawCar();
+  }
+  ctx.restore();
+}
+function drawCar(){
+  const cd=CARS.find(c=>c.id===save.selectedCar)||CARS[0],nd=NEONS.find(n=>n.id===save.selectedNeon)||NEONS[0];
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.angle);
+  if(nd.id!=='none'){
+    const col=nd.color==='rgb'?`hsl(${(Date.now()/5)%360},100%,55%)`:nd.color;
+    ctx.fillStyle=col;ctx.globalAlpha=.35;rr(-34,16,68,10,5);ctx.fill();ctx.globalAlpha=1;
+    ctx.strokeStyle=col;ctx.lineWidth=4;rr(-30,18,60,5,3);ctx.stroke();
+  }
+  ctx.fillStyle=cd.color;
+  if(cd.body==="van"||cd.body==="wagon"){rr(-32,-16,64,28,6);ctx.fill()}
+  else if(cd.body==="suv"){rr(-32,-15,64,26,7);ctx.fill();ctx.fillRect(-18,-24,38,12)}
+  else{rr(-32,-10,64,20,6);ctx.fill();ctx.beginPath();ctx.moveTo(-18,-10);ctx.lineTo(-8,-22);ctx.lineTo(14,-22);ctx.lineTo(24,-10);ctx.fill()}
+  ctx.fillStyle="#1e293b";ctx.fillRect(-6,-19,18,9);
+  ctx.fillStyle="#fef08a";ctx.fillRect(28,-6,5,6);
+  ctx.fillStyle="#111827";ctx.strokeStyle="#9ca3af";ctx.lineWidth=3;
+  for(const wx of[-20,20]){ctx.beginPath();ctx.arc(wx,14,11,0,Math.PI*2);ctx.fill();ctx.stroke()}
+  ctx.restore();
+}
+
+/* ================= HUD ================= */
+function hud(){
+  $('money').textContent=fmt(save.money)+' ₺';
+  $('dist').textContent=runDist+' m';
+  $('ink-fill').style.width=(maxInk?ink/maxInk*100:0)+'%';
+  $('g-money').textContent=fmt(save.money)+' ₺';
+}
+
+/* ================= DÖNGÜ ================= */
+let last=performance.now(),acc=0,hudT=0;
+function loop(now){
+  let dt=now-last;last=now;if(dt>100)dt=100;
+  if(playing){
+    acc+=dt;
+    while(acc>=1000/60){step();acc-=1000/60;if(!playing)break}
+    if(hintT>0&&--hintT<=0)$('hint').classList.add('hidden');
+    hudT+=dt;if(hudT>80){hudT=0;hud()}
+  }else acc=0;
+  draw();
+  requestAnimationFrame(loop);
+}
+// Oyun idle haldeyken de bir arka plan göstermek için sahte başlangıç dünyası
+car={x:150,y:H*.5,vx:0,vy:0,angle:0,ground:true,rot:0};
+platforms=[{x:-200,y:H*.65,w:3000,passed:true}];coins=[];lines=[];
+car.y=H*.65-CAR_H-WHEEL;
+
+/* ================= GARAJ ================= */
+let tab='cars';
+function card(cls,html,btn,disabled,onclick,bcls){
+  const d=document.createElement('div');d.className='item '+cls;
+  d.innerHTML=html+`<button class="ab ${bcls}" ${disabled?'disabled':''}>${btn}</button>`;
+  d.querySelector('button').onclick=onclick;return d;
+}
+function renderGarage(){
+  hud();
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.t===tab));
+  const body=$('tab-body');body.innerHTML='';
+  if(tab==='gacha'){
+    body.innerHTML=`<div class="gacha"><h3>Sürpriz Sandık</h3><p style="font-size:13px;color:#94a3b8">Anlık ₺ ödülü veya bedava araba kazan!</p><div class="box">📦</div><div id="gacha-res">Kutuyu açmak için 1.500 ₺ öde!</div><button class="big" id="b-gacha">SANDIĞI AÇ (1.500 ₺)</button></div>`;
+    $('b-gacha').onclick=openGacha;return;
+  }
+  const grid=document.createElement('div');grid.className='grid';body.appendChild(grid);
+  if(tab==='cars')CARS.forEach(c=>{
+    const own=save.ownedCars.includes(c.id),eq=save.selectedCar===c.id;
+    grid.appendChild(card(eq?'sel':'',
+      `<div><div class="it-t">${c.name}</div><div class="prev"><div style="width:58px;height:22px;background:${c.color};border-radius:6px;position:relative"><i style="position:absolute;width:13px;height:13px;background:#111;border:2px solid #999;border-radius:50%;bottom:-6px;left:6px"></i><i style="position:absolute;width:13px;height:13px;background:#111;border:2px solid #999;border-radius:50%;bottom:-6px;right:6px"></i></div></div><div class="it-d">${c.desc}</div><div class="it-s">Hız ${c.speed} • Gelir ${c.money}x</div></div>`,
+      eq?'SEÇİLİ':own?'SEÇ':`SATIN AL (${fmt(c.price)} ₺)`,!own&&save.money<c.price,()=>{
+        if(eq)return;
+        if(own){save.selectedCar=c.id;SFX.coin()}
+        else if(save.money>=c.price){save.money-=c.price;save.ownedCars.push(c.id);save.selectedCar=c.id;SFX.buy()}
+        persist();renderGarage()},eq?'eq':own?'sel':''));
+  });
+  if(tab==='up')UPGRADES.forEach(u=>{
+    const lv=save.upgrades[u.id]||0,mx=lv>=u.max,pr=Math.round(u.base*Math.pow(u.mult,lv));
+    grid.appendChild(card('',
+      `<div><div class="it-t">${u.name} (${lv}/${u.max})</div><div class="it-d">${u.desc}</div></div>`,
+      mx?'MAKSİMUM':`GELİŞTİR (${fmt(pr)} ₺)`,mx||save.money<pr,()=>{
+        if(mx||save.money<pr)return;save.money-=pr;save.upgrades[u.id]=lv+1;SFX.buy();persist();renderGarage()},''));
+  });
+  if(tab==='neon')NEONS.forEach(n=>{
+    const own=save.ownedNeons.includes(n.id),eq=save.selectedNeon===n.id;
+    const bg=n.color==='rgb'?'linear-gradient(90deg,red,lime,blue)':(n.color||'#444');
+    grid.appendChild(card(eq?'sel':'',
+      `<div><div class="it-t">${n.name}</div><div class="prev"><div style="width:44px;height:6px;border-radius:4px;background:${bg};box-shadow:0 0 10px ${n.color==='rgb'?'#fff':(n.color||'#000')}"></div></div></div>`,
+      eq?'SEÇİLİ':own?'SEÇ':`SATIN AL (${fmt(n.price)} ₺)`,!own&&save.money<n.price,()=>{
+        if(eq)return;
+        if(own){save.selectedNeon=n.id;SFX.coin()}
+        else if(save.money>=n.price){save.money-=n.price;save.ownedNeons.push(n.id);save.selectedNeon=n.id;SFX.buy()}
+        persist();renderGarage()},eq?'eq':own?'sel':''));
+  });
+  if(tab==='quest')save.quests.forEach(q=>{
+    grid.appendChild(card('',
+      `<div><div class="it-t">${q.title}</div><div class="it-d">${q.desc}</div><div class="it-s">${fmt(q.progress)} / ${fmt(q.target)}</div></div>`,
+      q.completed?`TAMAMLANDI (+${fmt(q.reward)} ₺)`:`ÖDÜL: ${fmt(q.reward)} ₺`,true,()=>{},q.completed?'eq':'sel'));
+  });
+}
+function openGacha(){
+  const cost=1500,r=$('gacha-res');
+  if(save.money<cost){r.textContent="Yeterli paran yok! Biraz daha oyna.";return}
+  save.money-=cost;SFX.buy();
+  const x=Math.random();
+  if(x<.5){const w=2000+Math.floor(Math.random()*3000);save.money+=w;r.textContent=`🎉 Büyük ikramiye: +${fmt(w)} ₺!`}
+  else if(x<.85){save.money+=1000;r.textContent="🎁 Teselli ikramiyesi: +1.000 ₺"}
+  else{
+    const lk=CARS.filter(c=>!save.ownedCars.includes(c.id));
+    if(lk.length){const c=lk[Math.floor(Math.random()*lk.length)];save.ownedCars.push(c.id);r.textContent=`🌟 MÜTHİŞ! Bedava '${c.name}' çıktı!`}
+    else{save.money+=5000;r.textContent="🔥 Tüm arabalar sende! +5.000 ₺ bonus!"}
+  }
+  persist();hud();
+}
+function openGarage(){
+  if(playing){playing=false;SFX.stopBGM()}
+  renderGarage();$('garage').classList.remove('hidden');$('start').classList.add('hidden');
+}
+$('b-garage').onclick=openGarage;
+$('b-sum-garage').onclick=openGarage;
+$('b-close').onclick=()=>{$('garage').classList.add('hidden');$('start').classList.remove('hidden');hud()};
+$('tabs').onclick=e=>{const b=e.target.closest('.tab');if(b){tab=b.dataset.t;renderGarage()}};
+$('b-start').onclick=startRun;
+$('b-sound').onclick=()=>{const m=SFX.toggle();$('b-sound').textContent=m?'🔇':'🔊'};
+
+/* Günlük ödül */
+function checkDaily(){$('daily').classList.toggle('hidden',Date.now()-(save.lastDaily||0)<=864e5)}
+$('b-daily').onclick=()=>{save.lastDaily=Date.now();save.money+=1000;SFX.buy();$('daily').classList.add('hidden');persist();hud();popup("🎁 Günlük ödül: +1.000 ₺")};
+
+/* Arka plana geçince müziği kes */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){SFX.stopBGM()}else if(playing){SFX.startBGM();last=performance.now()}});
+
+checkDaily();hud();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>

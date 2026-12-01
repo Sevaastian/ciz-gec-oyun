@@ -5399,7 +5399,7 @@ function terrainFor(pc,b){
     for(let r=0;r<fr.length;r++){pos.push(x,y+(bot-y)*fr[r]-(r===0?.06:0),ZF);const c=r===0?cLip.clone().lerp(cT,.4):fc[r];col.push(c.r,c.g,c.b);uv.push(x/5,(y+(bot-y)*fr[r])/5)}
   }
   const fn=fr.length;
-  for(let i=0;i<n-1;i++)for(let r=0;r<fn-1;r++){const a=base/3*0+(base/3)+i*fn+r,b2=(base/3)+(i+1)*fn+r;idx.push(a,b2,a+1,b2,b2+1,a+1)}
+  for(let i=0;i<n-1;i++)for(let r=0;r<fn-1;r++){const a=base+i*fn+r,b2=base+(i+1)*fn+r;idx.push(a,a+1,b2,b2,a+1,b2+1)}
   // uç duvarları
   for(const side of[0,1]){
     const p=side?P[n-1]:P[0],x=X3(p.x),y=Y3(p.y),b0=pos.length/3;
